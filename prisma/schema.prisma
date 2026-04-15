@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum ItemStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum PriorityLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum EventType {
+  SCHOOL
+  PERSONAL
+}
+
+model Course {
+  id             String           @id @default(cuid())
+  name           String
+  color          String           @default("#6d7cff")
+  term           String?
+  notes          String?
+  sortOrder      Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  classSchedules ClassSchedule[]
+  assignments    Assignment[]
+  exams          Exam[]
+}
+
+model ClassSchedule {
+  id            String   @id @default(cuid())
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId      String
+  dayOfWeek     Int
+  startTime     String
+  endTime       String
+  location      String?
+  recurrence    String   @default("weekly")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([courseId])
+  @@index([dayOfWeek])
+}
+
+model Assignment {
+  id               String        @id @default(cuid())
+  course           Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId         String
+  title            String
+  description      String?
+  dueAt            DateTime
+  priority         PriorityLevel @default(MEDIUM)
+  status           ItemStatus    @default(TODO)
+  estimatedMinutes Int?
+  reminderOffset   Int           @default(60)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([courseId])
+  @@index([dueAt])
+}
+
+model Exam {
+  id             String        @id @default(cuid())
+  course         Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId       String
+  title          String
+  description    String?
+  startsAt       DateTime
+  endsAt         DateTime?
+  location       String?
+  priority       PriorityLevel @default(HIGH)
+  reminderOffset Int           @default(1440)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([courseId])
+  @@index([startsAt])
+}
+
+model CalendarEvent {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  type        EventType     @default(SCHOOL)
+  priority    PriorityLevel @default(MEDIUM)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([startsAt])
+}
+
+model ReminderOffset {
+  id            String   @id @default(cuid())
+  entityType    String
+  entityId      String
+  offsetMinutes Int
+  enabled       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([entityType, entityId])
+}
